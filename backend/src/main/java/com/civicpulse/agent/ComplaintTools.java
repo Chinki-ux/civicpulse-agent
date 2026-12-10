@@ -8,7 +8,11 @@ import java.util.List;
 public class ComplaintTools {
 
     private final ComplaintRepository repository;
+    private Long lastCreatedId;
 
+    public Long getLastCreatedId() {
+        return lastCreatedId;
+    }
     public ComplaintTools(ComplaintRepository repository) {
         this.repository = repository;
     }
@@ -129,6 +133,7 @@ public class ComplaintTools {
         }
 
         Complaint saved = repository.save(c);
+        this.lastCreatedId = saved.getId();
         return "CREATED: ticket #" + saved.getId() + ", status " + saved.getStatus();
     }
 }

@@ -55,7 +55,8 @@ public class AgentController {
         if (blocked != null) {
             return blocked;
         }
-        ToolCallback[] tools = ToolCallbacks.from(new ComplaintTools(repository));
+        ComplaintTools complaintTools = new ComplaintTools(repository);
+        ToolCallback[] tools = ToolCallbacks.from(complaintTools);
         GoogleGenAiChatOptions options = GoogleGenAiChatOptions.builder()
                 .model("gemini-3.5-flash-lite")
                 .toolCallbacks(List.of(tools))
@@ -74,6 +75,18 @@ public class AgentController {
             prompt = new Prompt(result.conversationHistory(), options);
             response = chatModel.call(prompt);
         }
-        return response.getResult().getOutput().getText();
+        String agentText = response.getResult().getOutput().getText();
+        Long ticketId = complaintTools.getLastCreatedId();
+        if (ticketId == null) {
+            return agentText;
+        }
+        return repository.findById(ticketId)
+                .map(c -> "Ticket #" + c.getId()
+                        + " | Area: " + c.getArea()
+                        + " | Department: " + c.getDepartment()
+                        + " | Priority: " + c.getPriority()
+                        + " | Status: " + c.getStatus()
+                        + (c.getDuplicateOf() != null ? " | Duplicate of: #" + c.getDuplicateOf() : ""))
+                .orElse(agentText);
     }
 }
