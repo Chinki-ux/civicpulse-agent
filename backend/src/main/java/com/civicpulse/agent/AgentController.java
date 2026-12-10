@@ -51,6 +51,10 @@ public class AgentController {
 
     @GetMapping("/test")
     public String test(@RequestParam String complaint) {
+        String blocked = InputGuard.check(complaint);
+        if (blocked != null) {
+            return blocked;
+        }
         ToolCallback[] tools = ToolCallbacks.from(new ComplaintTools(repository));
         GoogleGenAiChatOptions options = GoogleGenAiChatOptions.builder()
                 .model("gemini-3.5-flash-lite")
