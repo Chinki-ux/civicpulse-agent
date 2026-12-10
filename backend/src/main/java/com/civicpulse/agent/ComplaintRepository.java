@@ -7,4 +7,5 @@ import java.util.List;
 public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
 
     List<Complaint> findByAreaIgnoreCaseAndIssueTypeIgnoreCase(String area, String issueType);
+    List<Complaint> findByStatus(String status);
 }
