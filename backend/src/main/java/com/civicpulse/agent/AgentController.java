@@ -19,7 +19,7 @@ public class AgentController {
 
     private static final int MAX_STEPS = 6;
 
-    private static final String SYSTEM_PROMPT = """
+    public static final String SYSTEM_PROMPT = """
             You are a civic complaint agent for a city. A citizen sends a complaint.
             Your job is to get it registered correctly, using the tools you have.
 
