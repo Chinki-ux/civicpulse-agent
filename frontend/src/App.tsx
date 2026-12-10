@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import Officer from "./Officer";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
@@ -8,8 +9,8 @@ type Step =
   | { kind: "tool_result"; step: number; tool: string; result: string };
 
 type Phase = "idle" | "running" | "done" | "stopped" | "error";
+function Citizen(){
 
-export default function App() {
   const [complaint, setComplaint] = useState("");
   const [steps, setSteps] = useState<Step[]>([]);
   const [finalMessage, setFinalMessage] = useState("");
@@ -133,6 +134,22 @@ export default function App() {
           {error} <button onClick={start}>Retry</button>
         </div>
       )}
+    </div>
+  );
+}
+export default function App() {
+  const [tab, setTab] = useState<"citizen" | "officer">("citizen");
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 8, padding: "12px 24px", background: "#fff", borderBottom: "1px solid #e5e7eb" }}>
+        <button onClick={() => setTab("citizen")} disabled={tab === "citizen"}>
+          Citizen
+        </button>
+        <button onClick={() => setTab("officer")} disabled={tab === "officer"}>
+          Officer
+        </button>
+      </div>
+      {tab === "citizen" ? <Citizen /> : <Officer />}
     </div>
   );
 }
