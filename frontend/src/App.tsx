@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import Officer from "./Officer";
+import { StatusEvent, ToolCallEvent, ToolResultEvent, FinalEvent, ServerErrorEvent, parseEvent } from "./schemas";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
@@ -9,8 +10,8 @@ type Step =
   | { kind: "tool_result"; step: number; tool: string; result: string };
 
 type Phase = "idle" | "running" | "done" | "stopped" | "error";
-function Citizen(){
 
+function Citizen() {
   const [complaint, setComplaint] = useState("");
   const [steps, setSteps] = useState<Step[]>([]);
   const [finalMessage, setFinalMessage] = useState("");
@@ -34,20 +35,31 @@ function Citizen(){
     const es = new EventSource(url);
     sourceRef.current = es;
 
+    // Called when the server sends something that does not match our Zod schema
+    function invalid() {
+      setError("Received an invalid response from the server. Please try again.");
+      setPhase("error");
+      closeStream();
+    }
+
     es.addEventListener("status", (e) => {
-      const d = JSON.parse((e as MessageEvent).data);
+      const d = parseEvent(StatusEvent, (e as MessageEvent).data);
+      if (!d) return invalid();
       setSteps((s) => [...s, { kind: "status", message: d.message }]);
     });
     es.addEventListener("tool_call", (e) => {
-      const d = JSON.parse((e as MessageEvent).data);
-      setSteps((s) => [...s, { kind: "tool_call", step: d.step, tool: d.tool, arguments: d.arguments }]);
+      const d = parseEvent(ToolCallEvent, (e as MessageEvent).data);
+      if (!d) return invalid();
+      setSteps((s) => [...s, { kind: "tool_call", ...d }]);
     });
     es.addEventListener("tool_result", (e) => {
-      const d = JSON.parse((e as MessageEvent).data);
-      setSteps((s) => [...s, { kind: "tool_result", step: d.step, tool: d.tool, result: d.result }]);
+      const d = parseEvent(ToolResultEvent, (e as MessageEvent).data);
+      if (!d) return invalid();
+      setSteps((s) => [...s, { kind: "tool_result", ...d }]);
     });
     es.addEventListener("final", (e) => {
-      const d = JSON.parse((e as MessageEvent).data);
+      const d = parseEvent(FinalEvent, (e as MessageEvent).data);
+      if (!d) return invalid();
       setFinalMessage(d.message);
       setPhase("done");
       closeStream();
@@ -56,7 +68,8 @@ function Citizen(){
     es.addEventListener("error", (e) => {
       const me = e as MessageEvent;
       if (me.data) {
-        setError(JSON.parse(me.data).message);
+        const d = parseEvent(ServerErrorEvent, me.data);
+        setError(d ? d.message : "The server reported an error.");
       } else {
         setError("Could not reach the server. Please try again.");
       }
@@ -137,6 +150,7 @@ function Citizen(){
     </div>
   );
 }
+
 export default function App() {
   const [tab, setTab] = useState<"citizen" | "officer">("citizen");
   return (
