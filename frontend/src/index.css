@@ -297,4 +297,4 @@ button.sm { padding: 5px 10px; font-size: 12px; }
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius);
 }
-html { zoom: 1.1; }
+html { zoom: 0.9; }
