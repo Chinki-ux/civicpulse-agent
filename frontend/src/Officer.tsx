@@ -13,6 +13,13 @@ type Complaint = {
   duplicateOf: number | null;
 };
 
+const PRIORITY_LABEL: Record<string, string> = {
+  P0: "Critical",
+  P1: "High",
+  P2: "Medium",
+  P3: "Low",
+};
+
 export default function Officer() {
   const [items, setItems] = useState<Complaint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,40 +61,55 @@ export default function Officer() {
   }
 
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", padding: 24 }}>
-      <h1>Officer panel</h1>
-      <p>Complaints registered by the agent wait here. Nothing is escalated until you approve it.</p>
-      <button onClick={load} disabled={loading}>
-        {loading ? "Loading..." : "Refresh"}
-      </button>
+    <div className="page">
+      <div className="page-header header-row">
+        <div>
+          <h1>Approval queue</h1>
+          <p>Tickets registered by the agent wait here. Nothing is escalated until an officer approves it.</p>
+        </div>
+        <button className="secondary sm" onClick={load} disabled={loading}>
+          {loading ? "Loading..." : "Refresh"}
+        </button>
+      </div>
 
       {error && (
-        <div style={{ marginTop: 12, padding: 12, background: "#ffebee", borderRadius: 6 }}>
-          {error} <button onClick={load}>Retry</button>
+        <div className="notice err" style={{ marginTop: 0, marginBottom: 16 }}>
+          <span>{error}</span>
+          <button className="secondary sm" onClick={load}>
+            Retry
+          </button>
         </div>
       )}
 
-      {!loading && !error && items.length === 0 && <p>No complaints waiting for approval.</p>}
+      {!loading && !error && items.length === 0 && (
+        <div className="empty">No tickets waiting for approval.</div>
+      )}
 
-      {items.map((c) => (
-        <div
-          key={c.id}
-          style={{ marginTop: 12, padding: 12, background: "#fff", border: "1px solid #e5e7eb", borderRadius: 6 }}
-        >
-          <div>
-            <b>Ticket #{c.id}</b> | {c.area} | {c.department} | Priority <b>{c.priority}</b>
+      <div className="queue">
+        {items.map((c) => (
+          <div key={c.id} className="queue-item">
+            <div className="queue-top">
+              <span className="ticket-id">Ticket #{c.id}</span>
+              <span className={c.priority === "P0" ? "pill err" : "pill"}>
+                {c.priority}
+                {PRIORITY_LABEL[c.priority] ? ` · ${PRIORITY_LABEL[c.priority]}` : ""}
+              </span>
+              <span className="queue-meta">
+                {c.area} · {c.department}
+              </span>
+            </div>
+            <div className="queue-text">{c.text}</div>
+            <div className="queue-actions">
+              <button className="secondary sm" onClick={() => act(c.id, "reject")} disabled={busyId === c.id}>
+                Reject
+              </button>
+              <button className="sm" onClick={() => act(c.id, "approve")} disabled={busyId === c.id}>
+                {busyId === c.id ? "Working..." : "Approve and escalate"}
+              </button>
+            </div>
           </div>
-          <div style={{ margin: "6px 0" }}>{c.text}</div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={() => act(c.id, "approve")} disabled={busyId === c.id}>
-              Approve and escalate
-            </button>
-            <button onClick={() => act(c.id, "reject")} disabled={busyId === c.id}>
-              Reject
-            </button>
-          </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
