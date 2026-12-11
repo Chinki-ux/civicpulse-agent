@@ -10,7 +10,25 @@ type Step =
   | { kind: "tool_result"; step: number; tool: string; result: string };
 
 type Phase = "idle" | "running" | "done" | "stopped" | "error";
-
+// MCP wraps tool results like [{"text":"\"P1\""}]. This pulls out just P1.
+function cleanResult(raw: string): string {
+  try {
+    const parsed = JSON.parse(raw);
+    if (typeof parsed === "string") return parsed;
+    if (Array.isArray(parsed) && parsed[0] && typeof parsed[0].text === "string") {
+      const inner = parsed[0].text;
+      try {
+        const unquoted = JSON.parse(inner);
+        return typeof unquoted === "string" ? unquoted : inner;
+      } catch {
+        return inner;
+      }
+    }
+    return raw;
+  } catch {
+    return raw;
+  }
+}
 function Citizen() {
   const [complaint, setComplaint] = useState("");
   const [steps, setSteps] = useState<Step[]>([]);
@@ -123,7 +141,7 @@ function Citizen() {
                 )}
                 {s.kind === "tool_result" && (
                   <span>
-                    Result from <b>{s.tool}</b>: <code>{s.result}</code>
+                    Result from <b>{s.tool}</b>: <code>{cleanResult(s.result)}</code>
                   </span>
                 )}
               </li>
