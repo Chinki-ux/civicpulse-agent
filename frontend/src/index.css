@@ -298,3 +298,12 @@ button.sm { padding: 5px 10px; font-size: 12px; }
   border-radius: var(--radius);
 }
 html { zoom: 0.9; }
+/* Stronger notice colours for readability on video */
+.notice { border-left-width: 4px; }
+.notice.info { background: #e8eef7; border-color: #9fb3d1; border-left-color: #1f3a5f; color: #1f3a5f; }
+.notice.warn { background: #fef3c7; border-color: #fcd34d; border-left-color: #d97706; color: #78350f; }
+.notice.err { background: #fee2e2; border-color: #fca5a5; border-left-color: #dc2626; color: #7f1d1d; }
+
+.pill.warn { background: #fef3c7; border-color: #fcd34d; color: #78350f; }
+.pill.ok { background: #dcfce7; border-color: #86efac; color: #14532d; }
+.pill.err { background: #fee2e2; border-color: #fca5a5; color: #7f1d1d; }
