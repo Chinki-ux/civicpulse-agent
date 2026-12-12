@@ -4,17 +4,44 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class ComplaintTools {
+
+    private static final int MAX_SECTOR = 150;
+    private static final Pattern SECTOR = Pattern.compile("(?i)\\bsector\\s*(\\d{1,3})\\b");
 
     private final ComplaintRepository repository;
     private Long lastCreatedId;
 
+    public ComplaintTools(ComplaintRepository repository) {
+        this.repository = repository;
+    }
+
     public Long getLastCreatedId() {
         return lastCreatedId;
     }
-    public ComplaintTools(ComplaintRepository repository) {
-        this.repository = repository;
+
+    /** Returns "Sector N" if the area is a valid sector (1 to 50), otherwise null. */
+    static String normalizeArea(String area) {
+        if (area == null) {
+            return null;
+        }
+        Matcher m = SECTOR.matcher(area);
+        if (!m.find()) {
+            return null;
+        }
+        int n = Integer.parseInt(m.group(1));
+        if (n < 1 || n > MAX_SECTOR) {
+            return null;
+        }
+        return "Sector " + n;
+    }
+
+    private static String badArea(String area) {
+        return "ERROR: unknown area '" + area + "'. This system covers Sector 1 to Sector " + MAX_SECTOR
+                + ". Ask the citizen for a valid sector.";
     }
 
     @Tool(description = "Checks the database for an existing complaint with the same area and the same issue type. "
@@ -27,7 +54,12 @@ public class ComplaintTools {
             return "ERROR: area and issueType are both required";
         }
 
-        List<Complaint> matches = repository.findByAreaIgnoreCaseAndIssueTypeIgnoreCase(area.trim(), issueType.trim());
+        String validArea = normalizeArea(area);
+        if (validArea == null) {
+            return badArea(area);
+        }
+
+        List<Complaint> matches = repository.findByAreaIgnoreCaseAndIssueTypeIgnoreCase(validArea, issueType.trim());
 
         if (matches.isEmpty()) {
             return "NO_DUPLICATE";
@@ -103,6 +135,10 @@ public class ComplaintTools {
         if (text == null || text.isBlank() || area == null || area.isBlank()) {
             return "ERROR: text and area are required";
         }
+        String validArea = normalizeArea(area);
+        if (validArea == null) {
+            return badArea(area);
+        }
         if (issueType == null || !List.of("streetlight", "road", "water", "garbage", "sewage", "electricity")
                 .contains(issueType.trim().toLowerCase())) {
             return "ERROR: invalid issueType. Valid: streetlight, road, water, garbage, sewage, electricity";
@@ -120,7 +156,7 @@ public class ComplaintTools {
 
         Complaint c = new Complaint();
         c.setText(text.trim());
-        c.setArea(area.trim());
+        c.setArea(validArea);
         c.setIssueType(issueType.trim().toLowerCase());
         c.setPriority(priority.trim().toUpperCase());
         c.setDepartment(department.trim());

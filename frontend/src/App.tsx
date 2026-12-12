@@ -163,7 +163,7 @@ function Citizen() {
               Stop
             </button>
           )}
-          <span className="hint">Include the area, e.g. "Sector 5"</span>
+          <span className="hint">Demo city: Noida (Sector 1 to 150). Include the area, e.g. "Sector 5"</span>
         </div>
       </div>
 
