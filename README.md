@@ -11,7 +11,7 @@ I built this for the Nebula9 Full Stack GenAI Intern assignment.
 - Demo video: https://drive.google.com/file/d/14crDoL_su5cMvexng1a63gW2Jr-28FpR/view?usp=drivesdk
 - Repo: https://github.com/Chinki-ux/civicpulse-agent
 
-The backend is on Render's free tier, which goes to sleep when nobody uses it. I have a small scheduled ping keeping it awake, but if the first request is slow, give it up to a minute.
+the backend is on Render's free tier, so the first request after idle can take up to 2 minutes. If it shows an error, wait a bit and refresh.
 
 ## Why I built this
 
